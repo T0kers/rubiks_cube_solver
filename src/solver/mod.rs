@@ -159,10 +159,10 @@ fn solved_heuristic(cube: &Cube) -> usize {
     get_permutation_table().0[i] as usize
 }
 
-// Calculates the right inversion count (Lehmer code) 
-// and converts to integer using factorial numbering system
-// https://en.wikipedia.org/wiki/Factorial_number_system
-// https://en.wikipedia.org/wiki/Lehmer_code
+/// Calculates the right inversion count (Lehmer code) 
+/// and converts to integer using factorial numbering system
+/// https://en.wikipedia.org/wiki/Factorial_number_system
+/// https://en.wikipedia.org/wiki/Lehmer_code
 pub fn encode_permutation<const N: usize>(perm: &[u8; N]) -> usize {
     let mut factoradic: [usize; N] = [0; N]; // last element is not needed, but rust cant do math with generic parameters :(
     for (i, pi) in perm.iter().take(perm.len() - 1).enumerate() { // skips last because no elements are after
@@ -204,6 +204,14 @@ fn is_g1(cube: &Cube) -> bool {
     true
 }
 
+/// Stores the info that characterizes a certain allowed set of cube positions.
+/// 
+/// `self.moveset` is a `Vec<Twist>` containing the current legal set of moves that may be used to reach the group
+/// 
+/// `self.check` is a functionmm that returns true if the cube has reached the desired group
+/// 
+/// `self.heuristic` returns a lower bound estimate of the amount of moves needed to get the cube into the group.
+/// IMPORTANT! `self.heuristic` must not over estimate the move count.
 pub struct GroupInfo {
     pub check: fn(&Cube) -> bool,
     pub heuristic: fn(cube: &Cube) -> usize,
@@ -228,6 +236,9 @@ impl GroupInfo {
     ];
 }
 
+/// Solver using Kociemba's algorithm.
+/// 
+/// Returns the algorithm that solves the cube.
 pub fn solver(cube: &mut Cube) -> Algorithm {
     let start_time = Instant::now();
     let mut alg = group_solver(cube, &GroupInfo { check: is_g1, heuristic: g1_heuristic, moveset: Twist::ALL_TWISTS.to_vec() });
@@ -239,6 +250,8 @@ pub fn solver(cube: &mut Cube) -> Algorithm {
     alg
 }
 
+
+/// Uses `dfs` to solve the cube, if `dfs` does not find a solution within the bound, then the bound is updated to the value returned in `DfsResult::Excess`.
 pub fn group_solver(cube: &mut Cube, g_info: &GroupInfo) -> Algorithm {
     let mut bound = (g_info.heuristic)(cube);
     let mut solution = vec![];
@@ -259,10 +272,17 @@ pub fn group_solver(cube: &mut Cube, g_info: &GroupInfo) -> Algorithm {
     }
 }
 
-fn dfs(cube: &mut Cube, g: usize, bound: usize, prev_turn: Option<Turn>, g_info: &GroupInfo, solution: &mut Vec<Twist>) -> DfsResult {
-    let f = g + (g_info.heuristic)(cube);
-    if f > bound {
-        return DfsResult::Excess(f);
+/// Depth first search to get cube into criteria specified by `g_info`
+/// 
+/// The search is optimzed by using a heuristic to give a lower bound of the amount of the cost needed to solve the cube from the current state the cube is in.
+/// Costs is meassured in twists needed to solve the cube.
+/// 
+/// If no solution can be found within the bound, then the function returns the minimum value the bound has to be updated to in a `DfsResult::Excess` object, so that solutions might be possible.
+/// This new bound is estimated by the heuristic.
+fn dfs(cube: &mut Cube, current_cost: usize, bound: usize, prev_turn: Option<Turn>, g_info: &GroupInfo, rev_solution: &mut Vec<Twist>) -> DfsResult {
+    let total_cost_estimate = current_cost + (g_info.heuristic)(cube);
+    if total_cost_estimate > bound {
+        return DfsResult::Excess(total_cost_estimate);
     }
 
     if (g_info.check)(cube) {
@@ -272,11 +292,11 @@ fn dfs(cube: &mut Cube, g: usize, bound: usize, prev_turn: Option<Turn>, g_info:
     let mut min_excess = MAX;
     for twist in g_info.allowed_moves(prev_turn) {
         cube.twist(twist);
-        let t = dfs(cube, g + 1, bound, Some(twist.turn), g_info, solution);
+        let t = dfs(cube, current_cost + 1, bound, Some(twist.turn), g_info, rev_solution);
 
         match t {
             DfsResult::Found => {
-                solution.push(twist);
+                rev_solution.push(twist);
                 return DfsResult::Found;
             }
             DfsResult::Excess(v) => {
@@ -288,8 +308,6 @@ fn dfs(cube: &mut Cube, g: usize, bound: usize, prev_turn: Option<Turn>, g_info:
     }
     return DfsResult::Excess(min_excess)
 }
-
-// https://chatgpt.com/c/6966bb49-2688-832f-8326-ed8b014494ec
 
 
 

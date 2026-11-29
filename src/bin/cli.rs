@@ -18,9 +18,10 @@ fn main() -> io::Result<()> {
         for part in line.split(";").map(str::trim).filter(|s| !s.is_empty()) {
             if let Some(cmd) = Command::parse(&part) {
                 if let Err(e) = cmd.execute(&mut cube, &registry) {
-                    eprintln!("Error: {e}");
+                    eprintln!("Error: {}", e);
                 }
-            } else {
+            }
+            else {
                 let alg = Algorithm::from_str(&part);
                 cube.apply_algorithm(&alg);
             }
