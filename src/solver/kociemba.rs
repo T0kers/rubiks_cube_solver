@@ -9,6 +9,7 @@ use std::time::Instant;
 use serde::{Deserialize, Serialize};
 
 use crate::cube::{Cube, cubie::{CornerOrientation, EdgeId, EdgePos}, algs::{Algorithm, Turn, TurnDir, Twist}};
+use crate::solver::common::group_solver;
 
 
 // Define the table type (make it serializable)
@@ -67,7 +68,7 @@ fn permutation_table_compute(cube: &mut Cube, depth: u8, move_count: u8, prev_tu
         }
         return;
     }
-    for twist in Twist::allowed_moves_from_moveset(&GroupInfo::G1_MOVESET, prev_turn) {
+    for twist in Twist::allowed_moves_from_moveset(&G1_MOVESET, prev_turn) {
         cube.twist(twist);
 
         permutation_table_compute(cube, depth, move_count + 1, Some(twist.turn), table);
@@ -184,11 +185,6 @@ fn factoradic_to_decimal<const N: usize>(factoradic: &[usize; N]) -> usize {
     res
 }
 
-#[derive(PartialEq, Eq, Copy, Clone)]
-enum DfsResult {
-    Found, Excess(usize)
-}
-
 fn is_g1(cube: &Cube) -> bool {
     for (i, edge) in cube.edges.iter().enumerate() {
         if edge.flipped { return false;}
@@ -222,91 +218,35 @@ impl GroupInfo {
     pub fn allowed_moves(&self, prev: Option<Turn>) -> impl Iterator<Item = Twist> {
         Twist::allowed_moves_from_moveset(&self.moveset, prev)
     }
-    pub const G1_MOVESET: [Twist; 10] = [
-        Twist::new(Turn::U, TurnDir::One),
-        Twist::new(Turn::U, TurnDir::Two),
-        Twist::new(Turn::U, TurnDir::Prime),
-        Twist::new(Turn::D, TurnDir::One),
-        Twist::new(Turn::D, TurnDir::Two),
-        Twist::new(Turn::D, TurnDir::Prime),
-        Twist::new(Turn::F, TurnDir::Two),
-        Twist::new(Turn::B, TurnDir::Two),
-        Twist::new(Turn::L, TurnDir::Two),
-        Twist::new(Turn::R, TurnDir::Two),
-    ];
 }
+
+pub const G1_MOVESET: [Twist; 10] = [
+    Twist::new(Turn::U, TurnDir::One),
+    Twist::new(Turn::U, TurnDir::Two),
+    Twist::new(Turn::U, TurnDir::Prime),
+    Twist::new(Turn::D, TurnDir::One),
+    Twist::new(Turn::D, TurnDir::Two),
+    Twist::new(Turn::D, TurnDir::Prime),
+    Twist::new(Turn::F, TurnDir::Two),
+    Twist::new(Turn::B, TurnDir::Two),
+    Twist::new(Turn::L, TurnDir::Two),
+    Twist::new(Turn::R, TurnDir::Two),
+];
 
 /// Solver using Kociemba's algorithm.
 /// 
 /// Returns the algorithm that solves the cube.
-pub fn solver(cube: &mut Cube) -> Algorithm {
+pub fn kociemba_solver(cube: &mut Cube) -> Algorithm {
     let start_time = Instant::now();
     let mut alg = group_solver(cube, &GroupInfo { check: is_g1, heuristic: g1_heuristic, moveset: Twist::ALL_TWISTS.to_vec() });
     println!("\nReached g1 in {:?}: {}", start_time.elapsed(), alg);
-    let mut alg2 = group_solver(cube, &GroupInfo { check: Cube::is_solved, heuristic: solved_heuristic, moveset: GroupInfo::G1_MOVESET.to_vec() });
+
+    let mut alg2 = group_solver(cube, &GroupInfo { check: Cube::is_solved, heuristic: solved_heuristic, moveset: G1_MOVESET.to_vec() });
     println!("\nSolved in {:?}: {}", start_time.elapsed(), alg2);
+    
     alg.append(&mut alg2);
     alg.simplify();
     alg
-}
-
-
-/// Uses `dfs` to solve the cube, if `dfs` does not find a solution within the bound, then the bound is updated to the value returned in `DfsResult::Excess`.
-pub fn group_solver(cube: &mut Cube, g_info: &GroupInfo) -> Algorithm {
-    let mut bound = (g_info.heuristic)(cube);
-    let mut solution = vec![];
-    print!("Checking bound: ");
-    loop {
-        print!("{}, ", bound);
-        std::io::stdout().flush().unwrap();
-        let result = dfs(cube, 0, bound, None, g_info, &mut solution);
-        match result {
-            DfsResult::Found => {
-                solution.reverse();
-                return Algorithm::new(solution);
-            }
-            DfsResult::Excess(v) => {
-                bound = v
-            }
-        }
-    }
-}
-
-/// Depth first search to get cube into criteria specified by `g_info`
-/// 
-/// The search is optimzed by using a heuristic to give a lower bound of the amount of the cost needed to solve the cube from the current state the cube is in.
-/// Costs is meassured in twists needed to solve the cube.
-/// 
-/// If no solution can be found within the bound, then the function returns the minimum value the bound has to be updated to in a `DfsResult::Excess` object, so that solutions might be possible.
-/// This new bound is estimated by the heuristic.
-fn dfs(cube: &mut Cube, current_cost: usize, bound: usize, prev_turn: Option<Turn>, g_info: &GroupInfo, rev_solution: &mut Vec<Twist>) -> DfsResult {
-    let total_cost_estimate = current_cost + (g_info.heuristic)(cube);
-    if total_cost_estimate > bound {
-        return DfsResult::Excess(total_cost_estimate);
-    }
-
-    if (g_info.check)(cube) {
-        return DfsResult::Found;
-    }
-
-    let mut min_excess = MAX;
-    for twist in g_info.allowed_moves(prev_turn) {
-        cube.twist(twist);
-        let t = dfs(cube, current_cost + 1, bound, Some(twist.turn), g_info, rev_solution);
-
-        match t {
-            DfsResult::Found => {
-                rev_solution.push(twist);
-                return DfsResult::Found;
-            }
-            DfsResult::Excess(v) => {
-                min_excess = std::cmp::min(min_excess, v);
-            }
-        }
-
-        cube.twist(twist.inverse());
-    }
-    return DfsResult::Excess(min_excess)
 }
 
 

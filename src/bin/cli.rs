@@ -1,4 +1,4 @@
-use rubiks_cube_solver::{cube::{Cube, algs::{Algorithm}}, solver::kociemba::solver};
+use rubiks_cube_solver::{cube::{Cube, algs::{Algorithm}}, solver::kociemba::kociemba_solver};
 use std::{collections::HashMap, fs, io::{self, Write}, path::Path};
 
 
@@ -88,7 +88,7 @@ impl Command {
                 Ok(())
             }
             CommandKind::Solve => {
-                let solution = solver(cube);
+                let solution = kociemba_solver(cube);
                 println!("Found solution:");
                 println!("{} (Move count: {})", solution, solution.twists.len());
                 Ok(())
