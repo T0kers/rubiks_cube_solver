@@ -1,4 +1,4 @@
-use rubiks_cube_solver::{cube::{Cube, algs::{Algorithm}}, solver::solver};
+use rubiks_cube_solver::{cube::{Cube, algs::{Algorithm}}, solver::kociemba::solver};
 use std::{collections::HashMap, fs, io::{self, Write}, path::Path};
 
 

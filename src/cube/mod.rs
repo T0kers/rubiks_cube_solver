@@ -6,7 +6,7 @@ use algs::*;
 
 
 
-// Struct for represening the 3x3x3 rubiks cube
+/// Struct for represening the 3x3x3 rubiks cube
 #[derive(Clone)]
 pub struct Cube {
     pub edges: [Edge; 12],
@@ -135,7 +135,7 @@ impl Cube {
         self.swap_corners(a, c);
         self.swap_corners(b, d);
     }
-    // cycles a -> b -> c -> d -> a
+    /// cycles a -> b -> c -> d -> a
     fn cycle_edges_right(&mut self, a: EdgePos, b: EdgePos, c: EdgePos, d: EdgePos) {
         let tmp = self.edges[d.idx()];
         self.edges[d.idx()] = self.edges[c.idx()];
@@ -144,7 +144,7 @@ impl Cube {
         self.edges[a.idx()] = tmp;
     }
 
-    // cycles a -> b -> c -> d -> a
+    /// cycles a -> b -> c -> d -> a
     fn cycle_corners_right(&mut self, a: CornerPos, b: CornerPos, c: CornerPos, d: CornerPos) {
         let tmp = self.corners[d.idx()];
         self.corners[d.idx()] = self.corners[c.idx()];
@@ -153,7 +153,7 @@ impl Cube {
         self.corners[a.idx()] = tmp;
     }
 
-    // cycles a -> d -> c -> b -> a
+    /// cycles a -> d -> c -> b -> a
     fn cycle_edges_left(&mut self, a: EdgePos, b: EdgePos, c: EdgePos, d: EdgePos) {
         let tmp = self.edges[a.idx()];
         self.edges[a.idx()] = self.edges[b.idx()];
@@ -162,7 +162,7 @@ impl Cube {
         self.edges[d.idx()] = tmp;
     }
 
-    // cycles a -> d -> c -> b -> a
+    /// cycles a -> d -> c -> b -> a
     fn cycle_corners_left(&mut self, a: CornerPos, b: CornerPos, c: CornerPos, d: CornerPos) {
         let tmp = self.corners[a.idx()];
         self.corners[a.idx()] = self.corners[b.idx()];
@@ -171,7 +171,7 @@ impl Cube {
         self.corners[d.idx()] = tmp;
     }
 
-    // Flips edges in the given positions
+    /// Flips edges in the given positions
     fn flip_edges(&mut self, a: EdgePos, b: EdgePos, c: EdgePos, d: EdgePos) {
         self.edges[a.idx()].flip();
         self.edges[b.idx()].flip();
@@ -179,9 +179,9 @@ impl Cube {
         self.edges[d.idx()].flip();
     }
 
-    // used for F, R, B, L turns. With white on top and the twisted face in front, CornerPos a, should be top-left, b top-right, c bottom-right, d bottom-left
-    // should be applied after corners are cycled
-    // corner orientation is based on the white or yellow face being on top / bottom, one being a clockwise twist from that, two being 2 clockwise twists or one counterclockwise twist from that
+    /// Used for F, R, B, L turns. With white on top and the twisted face in front, CornerPos a, should be top-left, b top-right, c bottom-right, d bottom-left.
+    /// Should be applied after corners are cycled.
+    /// Corner orientation is based on the white or yellow face being on top / bottom, one being a clockwise twist from that, two being 2 clockwise twists or one counterclockwise twist from that.
     fn corner_correction(&mut self, a: CornerPos, b: CornerPos, c: CornerPos, d: CornerPos) {
         self.corners[a.idx()].twist_counterclockwise();
         self.corners[b.idx()].twist_clockwise();
@@ -189,20 +189,20 @@ impl Cube {
         self.corners[d.idx()].twist_clockwise();
     }
 
-    // Turns the current state of the pieces orientation into a unique number
-    // One corner and one edge is omitted, because its orientation is determined by the others
-    // The specific corner piece is ignored (so colors ignored) only orientation is used
-    // used for database lookup for heuristic
+    /// Turns the current state of the pieces orientation into a unique number.
+    /// One corner and one edge is omitted, because its orientation is determined by the others.
+    /// The specific corner piece is ignored (so colors ignored) only orientation is used.
+    /// Used for database lookup for heuristic.
     pub fn get_orientation(&self) -> usize {
         let corner_orient = self.corners.iter().skip(1).enumerate().fold(0, |acc, (i, c)| acc + (c.orientation as usize) * 3usize.pow(i as u32));
         let edge_orient = self.edges.iter().skip(1).enumerate().fold(0, |acc, (i, c)| acc + (c.flipped as usize) * 2usize.pow(i as u32));
         corner_orient + edge_orient * 3usize.pow(7)
     }
 
-    // Returns an array with u8 with one element for each corner
-    // where the u8 is the numeric value for the CornerId
-    // i. e. the goal / solved position of each corner
-    // used for database lookup for heuristic
+    /// Returns an array with u8 with one element for each corner,
+    /// where the u8 is the numeric value for the CornerId,
+    /// i. e. the goal / solved position of each corner.
+    /// Used for database lookup for heuristic
     pub fn get_corner_permutation(&self) -> [u8; 8] {
         self.corners.map(|t| t.id as u8)
     }

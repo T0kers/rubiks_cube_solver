@@ -1,4 +1,5 @@
 
+/// Creates a idx method for an enum which just returns `self as usize`.
 macro_rules! index_enum {
     ($name:ident) => {
         impl $name {
@@ -117,7 +118,7 @@ impl Edge {
 }
 
 
-// corner orientation is based on the white or yellow face being on top / bottom, one being a clockwise twist from that, two being 2 clockwise twists or one counterclockwise
+/// corner orientation is based on the white or yellow face being on top / bottom, one being a clockwise twist from that, two being 2 clockwise twists or one counterclockwise
 #[derive(Copy, Clone, PartialEq, Eq)]
 pub enum CornerOrientation {
     Zero = 0,

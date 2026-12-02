@@ -96,7 +96,9 @@ impl std::fmt::Display for TurnDir {
     }
 }
 
-// Struct for different move types, includes buth which face is turned and the direction
+/// Struct for different move types, includes both which face is turned and the direction.
+/// 
+/// It is called Twist and not Move because move is a reserved keyword.
 #[derive(Clone, Copy, PartialEq, Eq, Default, Debug)]
 pub struct Twist {
     pub turn: Turn,
@@ -234,7 +236,7 @@ impl Algorithm {
         Self { twists }
     }
 
-    // Creates algorithm from standard cube notation
+    /// Creates algorithm from standard cube notation
     pub fn from_str(str: &str) -> Self {
         let mut twists = Vec::new();
         for c in str.chars() {
@@ -254,8 +256,8 @@ impl Algorithm {
         self.twists.append(&mut other.twists);
     }
 
-    // Collects twists together to shorten algs. If two last moves are opposites, then they do not influence each other and both of these are compared to the twist checked
-    // Removes uneccesary moves with TurnDir::None
+    /// Collects twists together to shorten algs. If two last moves are opposites, then they do not influence each other and both of these are compared to the twist checked.
+    /// Removes uneccesary moves with TurnDir::None.
     pub fn simplify(&mut self) {
         let mut simplified: Vec<Twist> = Vec::new();
         for twist in &self.twists {
