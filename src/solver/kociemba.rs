@@ -8,7 +8,7 @@ use std::time::Instant;
 
 use serde::{Deserialize, Serialize};
 
-use crate::cube::{Cube, cubie::{CornerOrientation, EdgeId, EdgePos}, algs::{Algorithm, Turn, TurnDir, Twist}};
+use crate::cube::{Cube, cubie::{CornerOrientation, EdgeId, EdgeOrigin}, algs::{Algorithm, Turn, TurnDir, Twist}};
 use crate::solver::common::group_solver;
 
 
@@ -188,7 +188,7 @@ fn factoradic_to_decimal<const N: usize>(factoradic: &[usize; N]) -> usize {
 fn is_g1(cube: &Cube) -> bool {
     for (i, edge) in cube.edges.iter().enumerate() {
         if edge.flipped { return false;}
-        if [EdgePos::BL as usize, EdgePos::BR as usize, EdgePos::FR as usize, EdgePos::FL as usize].contains(&i) {
+        if [EdgeOrigin::BL as usize, EdgeOrigin::BR as usize, EdgeOrigin::FR as usize, EdgeOrigin::FL as usize].contains(&i) {
             if ![EdgeId::BO, EdgeId::BR, EdgeId::GR, EdgeId::GO].contains(&edge.id) {
                 return false;
             }

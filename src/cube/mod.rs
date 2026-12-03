@@ -48,13 +48,13 @@ impl Cube {
     }
 
     pub fn twist(&mut self, twist: Twist) {
-        use EdgePos::*;
-        use CornerPos::*;
+        use EdgeOrigin::*;
+        use CornerOrigin::*;
         
         let (should_correct_orientation, cycle_edges, cycle_corners): (
             bool,
-            fn(&mut Cube, EdgePos, EdgePos, EdgePos, EdgePos),
-            fn(&mut Cube, CornerPos, CornerPos, CornerPos, CornerPos)
+            fn(&mut Cube, EdgeOrigin, EdgeOrigin, EdgeOrigin, EdgeOrigin),
+            fn(&mut Cube, CornerOrigin, CornerOrigin, CornerOrigin, CornerOrigin)
         ) = match twist.dir {
             TurnDir::One => (true, Cube::cycle_edges_right, Cube::cycle_corners_right),
             TurnDir::Two => (false, Cube::swap_opposite_edges, Cube::swap_opposite_corners),
@@ -117,26 +117,26 @@ impl Cube {
         self.edges == Self::SOLVED_EDGES && self.corners == Self::SOLVED_CORNERS
     }
 
-    fn swap_edges(&mut self, a: EdgePos, b: EdgePos) {
+    fn swap_edges(&mut self, a: EdgeOrigin, b: EdgeOrigin) {
         let tmp = self.edges[a.idx()];
         self.edges[a.idx()] = self.edges[b.idx()];
         self.edges[b.idx()] = tmp;
     }
-    fn swap_corners(&mut self, a: CornerPos, b: CornerPos) {
+    fn swap_corners(&mut self, a: CornerOrigin, b: CornerOrigin) {
         let tmp = self.corners[a.idx()];
         self.corners[a.idx()] = self.corners[b.idx()];
         self.corners[b.idx()] = tmp;
     }
-    fn swap_opposite_edges(&mut self, a: EdgePos, b: EdgePos, c: EdgePos, d: EdgePos) {
+    fn swap_opposite_edges(&mut self, a: EdgeOrigin, b: EdgeOrigin, c: EdgeOrigin, d: EdgeOrigin) {
         self.swap_edges(a, c);
         self.swap_edges(b, d);
     }
-    fn swap_opposite_corners(&mut self, a: CornerPos, b: CornerPos, c: CornerPos, d: CornerPos) {
+    fn swap_opposite_corners(&mut self, a: CornerOrigin, b: CornerOrigin, c: CornerOrigin, d: CornerOrigin) {
         self.swap_corners(a, c);
         self.swap_corners(b, d);
     }
     /// cycles a -> b -> c -> d -> a
-    fn cycle_edges_right(&mut self, a: EdgePos, b: EdgePos, c: EdgePos, d: EdgePos) {
+    fn cycle_edges_right(&mut self, a: EdgeOrigin, b: EdgeOrigin, c: EdgeOrigin, d: EdgeOrigin) {
         let tmp = self.edges[d.idx()];
         self.edges[d.idx()] = self.edges[c.idx()];
         self.edges[c.idx()] = self.edges[b.idx()];
@@ -145,7 +145,7 @@ impl Cube {
     }
 
     /// cycles a -> b -> c -> d -> a
-    fn cycle_corners_right(&mut self, a: CornerPos, b: CornerPos, c: CornerPos, d: CornerPos) {
+    fn cycle_corners_right(&mut self, a: CornerOrigin, b: CornerOrigin, c: CornerOrigin, d: CornerOrigin) {
         let tmp = self.corners[d.idx()];
         self.corners[d.idx()] = self.corners[c.idx()];
         self.corners[c.idx()] = self.corners[b.idx()];
@@ -154,7 +154,7 @@ impl Cube {
     }
 
     /// cycles a -> d -> c -> b -> a
-    fn cycle_edges_left(&mut self, a: EdgePos, b: EdgePos, c: EdgePos, d: EdgePos) {
+    fn cycle_edges_left(&mut self, a: EdgeOrigin, b: EdgeOrigin, c: EdgeOrigin, d: EdgeOrigin) {
         let tmp = self.edges[a.idx()];
         self.edges[a.idx()] = self.edges[b.idx()];
         self.edges[b.idx()] = self.edges[c.idx()];
@@ -163,7 +163,7 @@ impl Cube {
     }
 
     /// cycles a -> d -> c -> b -> a
-    fn cycle_corners_left(&mut self, a: CornerPos, b: CornerPos, c: CornerPos, d: CornerPos) {
+    fn cycle_corners_left(&mut self, a: CornerOrigin, b: CornerOrigin, c: CornerOrigin, d: CornerOrigin) {
         let tmp = self.corners[a.idx()];
         self.corners[a.idx()] = self.corners[b.idx()];
         self.corners[b.idx()] = self.corners[c.idx()];
@@ -172,7 +172,7 @@ impl Cube {
     }
 
     /// Flips edges in the given positions
-    fn flip_edges(&mut self, a: EdgePos, b: EdgePos, c: EdgePos, d: EdgePos) {
+    fn flip_edges(&mut self, a: EdgeOrigin, b: EdgeOrigin, c: EdgeOrigin, d: EdgeOrigin) {
         self.edges[a.idx()].flip();
         self.edges[b.idx()].flip();
         self.edges[c.idx()].flip();
@@ -182,7 +182,7 @@ impl Cube {
     /// Used for F, R, B, L turns. With white on top and the twisted face in front, CornerPos a, should be top-left, b top-right, c bottom-right, d bottom-left.
     /// Should be applied after corners are cycled.
     /// Corner orientation is based on the white or yellow face being on top / bottom, one being a clockwise twist from that, two being 2 clockwise twists or one counterclockwise twist from that.
-    fn corner_correction(&mut self, a: CornerPos, b: CornerPos, c: CornerPos, d: CornerPos) {
+    fn corner_correction(&mut self, a: CornerOrigin, b: CornerOrigin, c: CornerOrigin, d: CornerOrigin) {
         self.corners[a.idx()].twist_counterclockwise();
         self.corners[b.idx()].twist_clockwise();
         self.corners[c.idx()].twist_counterclockwise();
@@ -217,81 +217,81 @@ impl Cube {
         match (&face, &sticker) {
             // Up face
             // Corners
-            (Face::Up, 0) => self.get_corner_sticker(CornerPos::UBL, 0),
-            (Face::Up, 2) => self.get_corner_sticker(CornerPos::UBR, 0),
-            (Face::Up, 6) => self.get_corner_sticker(CornerPos::UFL, 0),
-            (Face::Up, 8) => self.get_corner_sticker(CornerPos::UFR, 0),
+            (Face::Up, 0) => self.get_corner_sticker(CornerOrigin::UBL, 0),
+            (Face::Up, 2) => self.get_corner_sticker(CornerOrigin::UBR, 0),
+            (Face::Up, 6) => self.get_corner_sticker(CornerOrigin::UFL, 0),
+            (Face::Up, 8) => self.get_corner_sticker(CornerOrigin::UFR, 0),
             
             // Edges
-            (Face::Up, 1) => self.get_edge_sticker(EdgePos::UB, false),
-            (Face::Up, 3) => self.get_edge_sticker(EdgePos::UL, false),
-            (Face::Up, 5) => self.get_edge_sticker(EdgePos::UR, false),
-            (Face::Up, 7) => self.get_edge_sticker(EdgePos::UF, false),
+            (Face::Up, 1) => self.get_edge_sticker(EdgeOrigin::UB, false),
+            (Face::Up, 3) => self.get_edge_sticker(EdgeOrigin::UL, false),
+            (Face::Up, 5) => self.get_edge_sticker(EdgeOrigin::UR, false),
+            (Face::Up, 7) => self.get_edge_sticker(EdgeOrigin::UF, false),
 
             // Left face
             // Corners
-            (Face::Left, 0) => self.get_corner_sticker(CornerPos::UBL, 1),
-            (Face::Left, 2) => self.get_corner_sticker(CornerPos::UFL, 2),
-            (Face::Left, 6) => self.get_corner_sticker(CornerPos::DBL, 2),
-            (Face::Left, 8) => self.get_corner_sticker(CornerPos::DFL, 1),
+            (Face::Left, 0) => self.get_corner_sticker(CornerOrigin::UBL, 1),
+            (Face::Left, 2) => self.get_corner_sticker(CornerOrigin::UFL, 2),
+            (Face::Left, 6) => self.get_corner_sticker(CornerOrigin::DBL, 2),
+            (Face::Left, 8) => self.get_corner_sticker(CornerOrigin::DFL, 1),
             
             // Edges
-            (Face::Left, 1) => self.get_edge_sticker(EdgePos::UL, true),
-            (Face::Left, 3) => self.get_edge_sticker(EdgePos::BL, true),
-            (Face::Left, 5) => self.get_edge_sticker(EdgePos::FL, true),
-            (Face::Left, 7) => self.get_edge_sticker(EdgePos::DL, true),
+            (Face::Left, 1) => self.get_edge_sticker(EdgeOrigin::UL, true),
+            (Face::Left, 3) => self.get_edge_sticker(EdgeOrigin::BL, true),
+            (Face::Left, 5) => self.get_edge_sticker(EdgeOrigin::FL, true),
+            (Face::Left, 7) => self.get_edge_sticker(EdgeOrigin::DL, true),
 
             // Front face
             // Corners
-            (Face::Front, 0) => self.get_corner_sticker(CornerPos::UFL, 1),
-            (Face::Front, 2) => self.get_corner_sticker(CornerPos::UFR, 2),
-            (Face::Front, 6) => self.get_corner_sticker(CornerPos::DFL, 2),
-            (Face::Front, 8) => self.get_corner_sticker(CornerPos::DFR, 1),
+            (Face::Front, 0) => self.get_corner_sticker(CornerOrigin::UFL, 1),
+            (Face::Front, 2) => self.get_corner_sticker(CornerOrigin::UFR, 2),
+            (Face::Front, 6) => self.get_corner_sticker(CornerOrigin::DFL, 2),
+            (Face::Front, 8) => self.get_corner_sticker(CornerOrigin::DFR, 1),
             
             // Edges
-            (Face::Front, 1) => self.get_edge_sticker(EdgePos::UF, true),
-            (Face::Front, 3) => self.get_edge_sticker(EdgePos::FL, false),
-            (Face::Front, 5) => self.get_edge_sticker(EdgePos::FR, false),
-            (Face::Front, 7) => self.get_edge_sticker(EdgePos::DF, true),
+            (Face::Front, 1) => self.get_edge_sticker(EdgeOrigin::UF, true),
+            (Face::Front, 3) => self.get_edge_sticker(EdgeOrigin::FL, false),
+            (Face::Front, 5) => self.get_edge_sticker(EdgeOrigin::FR, false),
+            (Face::Front, 7) => self.get_edge_sticker(EdgeOrigin::DF, true),
 
             // Right face
             // Corners
-            (Face::Right, 0) => self.get_corner_sticker(CornerPos::UFR, 1),
-            (Face::Right, 2) => self.get_corner_sticker(CornerPos::UBR, 2),
-            (Face::Right, 6) => self.get_corner_sticker(CornerPos::DFR, 2),
-            (Face::Right, 8) => self.get_corner_sticker(CornerPos::DBR, 1),
+            (Face::Right, 0) => self.get_corner_sticker(CornerOrigin::UFR, 1),
+            (Face::Right, 2) => self.get_corner_sticker(CornerOrigin::UBR, 2),
+            (Face::Right, 6) => self.get_corner_sticker(CornerOrigin::DFR, 2),
+            (Face::Right, 8) => self.get_corner_sticker(CornerOrigin::DBR, 1),
             
             // Edges
-            (Face::Right, 1) => self.get_edge_sticker(EdgePos::UR, true),
-            (Face::Right, 3) => self.get_edge_sticker(EdgePos::FR, true),
-            (Face::Right, 5) => self.get_edge_sticker(EdgePos::BR, true),
-            (Face::Right, 7) => self.get_edge_sticker(EdgePos::DR, true),
+            (Face::Right, 1) => self.get_edge_sticker(EdgeOrigin::UR, true),
+            (Face::Right, 3) => self.get_edge_sticker(EdgeOrigin::FR, true),
+            (Face::Right, 5) => self.get_edge_sticker(EdgeOrigin::BR, true),
+            (Face::Right, 7) => self.get_edge_sticker(EdgeOrigin::DR, true),
 
             // Back face
             // Corners
-            (Face::Back, 0) => self.get_corner_sticker(CornerPos::UBR, 1),
-            (Face::Back, 2) => self.get_corner_sticker(CornerPos::UBL, 2),
-            (Face::Back, 6) => self.get_corner_sticker(CornerPos::DBR, 2),
-            (Face::Back, 8) => self.get_corner_sticker(CornerPos::DBL, 1),
+            (Face::Back, 0) => self.get_corner_sticker(CornerOrigin::UBR, 1),
+            (Face::Back, 2) => self.get_corner_sticker(CornerOrigin::UBL, 2),
+            (Face::Back, 6) => self.get_corner_sticker(CornerOrigin::DBR, 2),
+            (Face::Back, 8) => self.get_corner_sticker(CornerOrigin::DBL, 1),
             
             // Edges
-            (Face::Back, 1) => self.get_edge_sticker(EdgePos::UB, true),
-            (Face::Back, 3) => self.get_edge_sticker(EdgePos::BR, false),
-            (Face::Back, 5) => self.get_edge_sticker(EdgePos::BL, false),
-            (Face::Back, 7) => self.get_edge_sticker(EdgePos::DB, true),
+            (Face::Back, 1) => self.get_edge_sticker(EdgeOrigin::UB, true),
+            (Face::Back, 3) => self.get_edge_sticker(EdgeOrigin::BR, false),
+            (Face::Back, 5) => self.get_edge_sticker(EdgeOrigin::BL, false),
+            (Face::Back, 7) => self.get_edge_sticker(EdgeOrigin::DB, true),
             
             // Down face
             // Corners
-            (Face::Down, 0) => self.get_corner_sticker(CornerPos::DFL, 0),
-            (Face::Down, 2) => self.get_corner_sticker(CornerPos::DFR, 0),
-            (Face::Down, 6) => self.get_corner_sticker(CornerPos::DBL, 0),
-            (Face::Down, 8) => self.get_corner_sticker(CornerPos::DBR, 0),
+            (Face::Down, 0) => self.get_corner_sticker(CornerOrigin::DFL, 0),
+            (Face::Down, 2) => self.get_corner_sticker(CornerOrigin::DFR, 0),
+            (Face::Down, 6) => self.get_corner_sticker(CornerOrigin::DBL, 0),
+            (Face::Down, 8) => self.get_corner_sticker(CornerOrigin::DBR, 0),
             
             // Edges
-            (Face::Down, 1) => self.get_edge_sticker(EdgePos::DF, false),
-            (Face::Down, 3) => self.get_edge_sticker(EdgePos::DL, false),
-            (Face::Down, 5) => self.get_edge_sticker(EdgePos::DR, false),
-            (Face::Down, 7) => self.get_edge_sticker(EdgePos::DB, false),
+            (Face::Down, 1) => self.get_edge_sticker(EdgeOrigin::DF, false),
+            (Face::Down, 3) => self.get_edge_sticker(EdgeOrigin::DL, false),
+            (Face::Down, 5) => self.get_edge_sticker(EdgeOrigin::DR, false),
+            (Face::Down, 7) => self.get_edge_sticker(EdgeOrigin::DB, false),
             
             // centers
             (face, 4) => face.face_color(),
@@ -302,7 +302,7 @@ impl Cube {
     // From the specified edge and what face of the edge is wanted the color of that sticker is returnen
     // false meaning the top / bottom color or secondly the front / back color if in middle layer
     // true meaning opposite
-    fn get_edge_sticker(&self, pos: EdgePos, sticker_flip: bool) -> Color {
+    fn get_edge_sticker(&self, pos: EdgeOrigin, sticker_flip: bool) -> Color {
         let edge = self.edges[pos.idx()];
         let (color1, color2) = edge.id.colors();
         
@@ -311,7 +311,7 @@ impl Cube {
     }
 
     // similiar to get_edge_sticker, sticker_orient is the wanted sticker location where up / down is zero, 1 is clockwise from that and 2 is counterclockwise from top / bottom
-    fn get_corner_sticker(&self, pos: CornerPos, sticker_orient: usize) -> Color {
+    fn get_corner_sticker(&self, pos: CornerOrigin, sticker_orient: usize) -> Color {
         let corner = self.corners[pos.idx()];
         let (color1, color2, color3) = corner.id.colors();
         

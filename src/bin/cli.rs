@@ -1,5 +1,5 @@
-use rubiks_cube_solver::{cube::{Cube, algs::{Algorithm}}, solver::kociemba::kociemba_solver};
-use std::{collections::HashMap, fs, io::{self, Write}, path::Path};
+use rubiks_cube_solver::{cube::{Cube, algs::Algorithm}, solver::{blind::find_blind_solution, kociemba::kociemba_solver}};
+use std::{collections::HashMap, fs, io::{self, Write}, path::Path, println};
 
 
 fn main() -> io::Result<()> {
@@ -53,6 +53,7 @@ pub enum CommandKind {
     Reset,
     Alg,
     Scramble,
+    BlindSol,
 }
 
 
@@ -71,6 +72,7 @@ impl Command {
             "reset" => CommandKind::Reset,
             "alg" => CommandKind::Alg,
             "scramble" => CommandKind::Scramble,
+            "blindsol" => CommandKind::BlindSol,
             _ => return None,
         };
 
@@ -113,6 +115,10 @@ impl Command {
                 println!("Scramble: {}", scramble);
                 cube.apply_algorithm(&scramble);
 
+                Ok(())
+            }
+            CommandKind::BlindSol => {
+                println!("{}", find_blind_solution(&cube));
                 Ok(())
             }
         }
