@@ -1,6 +1,6 @@
 use std::println;
 
-use crate::{cube::{Cube, algs::{Algorithm, Twist}, cubie::{CornerOrigin, EdgeId, EdgeOrigin}}, solver::kociemba::GroupInfo};
+use crate::{cube::{Cube, algs::{Algorithm, Twist}, cubie::{CornerOrigin, Edge, EdgeId, EdgeOrigin}}, solver::kociemba::GroupInfo};
 
 #[derive(Debug, Copy, Clone, PartialEq, Eq)]
 pub enum Speffz {
@@ -61,7 +61,9 @@ impl std::fmt::Display for BlindSequence {
 //     Algorithm { twists: vec![] }
 // }
 
-pub fn find_blind_solution(cube: &Cube) -> BlindSequence {
+
+/// Find the sequence of Speffz letters to solve the edges of `cube` with the [Old Pochmann Method](https://www.youtube.com/watch?v=ZZ41gWvltT8).
+pub fn find_blind_edge_solution(cube: &Cube) -> BlindSequence {
     let mut edge_buffer_origin = EdgeOrigin::UR;
 
     let mut current = cube.edges[edge_buffer_origin.idx()];
@@ -76,7 +78,7 @@ pub fn find_blind_solution(cube: &Cube) -> BlindSequence {
         }
     }
 
-    let mut secondary_sticker = current.flipped;
+    let mut secondary_face_sticker = false;
 
     let mut speffz_letters = vec![];
     'outer: loop {
@@ -87,17 +89,28 @@ pub fn find_blind_solution(cube: &Cube) -> BlindSequence {
                     if !*edge_checked {
                         current = cube.edges[i];
                         edge_buffer_origin = current.id.origin();
+                        
+                        // Pushes the letter to the piece that starts the new cycle, an Edge is initialized to get access to the speffz_letter method
+                        // flipped is set to false arbritarily, and secondary_face_sticker is also reset
+                        secondary_face_sticker = false;
+                        speffz_letters.push(Edge {id: EdgeId::EDGE_IDS[i], flipped: false}.speffz_letter(secondary_face_sticker));
+
                         break 'inner;
                     }
                 }
                 break 'outer;
             }
         }
-    
-        speffz_letters.push(current.speffz_letter(secondary_sticker));
-        current = cube.edges[current.id.origin().idx()];
+        
+        // Adds the speffz letter to where the current piece is supposed to go, and marks where the piece is going as checked
+        speffz_letters.push(current.speffz_letter(secondary_face_sticker));
         edges_checked[current.id.origin().idx()] = true;
-        secondary_sticker = secondary_sticker != current.flipped;
+
+        // Determines which sticker should be looked at for next piece
+        secondary_face_sticker = secondary_face_sticker != current.flipped;
+
+        // Sets the current edge piece to the destination location
+        current = cube.edges[current.id.origin().idx()];
     }
 
     BlindSequence { letters: speffz_letters }

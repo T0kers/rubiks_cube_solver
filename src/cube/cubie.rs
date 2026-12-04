@@ -136,11 +136,11 @@ impl Edge {
     }
 
     /// Returns the [Speffz](https://www.speedsolving.com/wiki/index.php/Speffz) lettering for the piece.
-    /// `secondary_sticker` refers to the face of the piece that is not white / yellow, or if the piece does not have that color then not green / blue
-    pub fn speffz_letter(&self, secondary_sticker: bool) -> Speffz {
+    /// `secondary_face_sticker` refers to wanting the sticker of the piece that is not on the white / yellow face of the cube, or if the edge piece is en the equator layer then the sticker not facing the green / blue face.
+    pub fn speffz_letter(&self, secondary_face_sticker: bool) -> Speffz {
         use EdgeId::*;
         use Speffz::*;
-        let primary_color = self.flipped == secondary_sticker;
+        let primary_color = self.flipped == secondary_face_sticker;
         if primary_color {
             match self.id {
                 WB => A,

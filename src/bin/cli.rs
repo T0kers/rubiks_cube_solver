@@ -1,4 +1,4 @@
-use rubiks_cube_solver::{cube::{Cube, algs::Algorithm}, solver::{blind::find_blind_solution, kociemba::kociemba_solver}};
+use rubiks_cube_solver::{cube::{Cube, algs::Algorithm}, solver::{blind::find_blind_edge_solution, kociemba::kociemba_solver}};
 use std::{collections::HashMap, fs, io::{self, Write}, path::Path, println};
 
 
@@ -118,7 +118,7 @@ impl Command {
                 Ok(())
             }
             CommandKind::BlindSol => {
-                println!("{}", find_blind_solution(&cube));
+                println!("{}", find_blind_edge_solution(&cube));
                 Ok(())
             }
         }
