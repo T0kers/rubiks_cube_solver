@@ -66,6 +66,9 @@ Does <length> random moves to the cube. Moves of the same or opposite face are n
 > !scramble 20
 ```
 
+#### `!blindsol`
+Work in progress!
+
 ### Multiple commands
 Mutliple commands can be run in sequence on the same line by sepperating them with '`;`'. Example:
 

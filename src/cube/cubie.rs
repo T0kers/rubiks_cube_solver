@@ -1,3 +1,5 @@
+use std::todo;
+
 use crate::solver::blind::Speffz;
 
 
@@ -107,7 +109,21 @@ pub enum CornerId {
 
 
 impl CornerId {
-    // returns colors starting from white / yellow and going clockwise
+    pub const CORNER_IDS: [CornerId; 8] = [CornerId::WBO, CornerId::WBR, CornerId::WGR, CornerId::WGO, CornerId::YGO, CornerId::YGR, CornerId::YBR, CornerId::YBO];
+    pub fn origin(&self) -> CornerOrigin {
+        use CornerId::*;
+        match self {
+            WBO => CornerOrigin::UBL,
+            WBR => CornerOrigin::UBR,
+            WGR => CornerOrigin::UFR,
+            WGO => CornerOrigin::UFL,
+            YGO => CornerOrigin::DFL,
+            YGR => CornerOrigin::DFR,
+            YBR => CornerOrigin::DBR,
+            YBO => CornerOrigin::DBL,
+        }
+    }
+    /// Returns colors starting from white / yellow and going clockwise
     pub fn colors(&self) -> (Color, Color, Color) {
         use Color::*;
         use CornerId::*;
@@ -136,7 +152,7 @@ impl Edge {
     }
 
     /// Returns the [Speffz](https://www.speedsolving.com/wiki/index.php/Speffz) lettering for the piece.
-    /// `secondary_face_sticker` refers to wanting the sticker of the piece that is not on the white / yellow face of the cube, or if the edge piece is en the equator layer then the sticker not facing the green / blue face.
+    /// `secondary_face_sticker` refers to wanting the sticker of the piece that is not on the white / yellow face of the cube, or if the edge piece is not the equator layer then the sticker not facing the green / blue face.
     pub fn speffz_letter(&self, secondary_face_sticker: bool) -> Speffz {
         use EdgeId::*;
         use Speffz::*;
@@ -177,7 +193,7 @@ impl Edge {
 }
 
 
-/// corner orientation is based on the white or yellow face being on top / bottom, one being a clockwise twist from that, two being 2 clockwise twists or one counterclockwise
+/// Corner orientation is based on the white or yellow face being on top / bottom, one being a clockwise twist from that, two being 2 clockwise twists or one counterclockwise
 #[derive(Copy, Clone, PartialEq, Eq)]
 pub enum CornerOrientation {
     Zero = 0,
@@ -185,10 +201,86 @@ pub enum CornerOrientation {
     Two = 2,
 }
 
+impl CornerOrientation {
+    fn from_u8(u: u8) -> Self {
+        match u % 3 {
+            0 => Self::Zero,
+            1 => Self::One,
+            2 => Self::Two,
+            _ => unreachable!(),
+        }
+    }
+}
+
+impl std::ops::Add for CornerOrientation {
+    type Output = CornerOrientation;
+    fn add(self, rhs: Self) -> Self::Output {
+        Self::from_u8(self as u8 + rhs as u8)
+    }
+}
+
+impl std::ops::Sub for CornerOrientation {
+    type Output = CornerOrientation;
+    fn sub(self, rhs: Self) -> Self::Output {
+        Self::from_u8((self as u8 + 3) - rhs as u8)
+    }
+}
+
 #[derive(Copy, Clone, PartialEq, Eq)]
 pub struct Corner {
     pub id: CornerId,
     pub orientation: CornerOrientation,
+}
+
+impl Corner {
+    /// Returns the [Speffz](https://www.speedsolving.com/wiki/index.php/Speffz) lettering for the piece.
+    /// 
+    /// `face_sticker` refers to which sticker is wanted:
+    /// `CornerOrientation::Zero` refers to the sticker on the white / yellow face,
+    /// `CornerOrientation::One` is the sticker clockwise from white / yellow,
+    /// and `CornerOrientation::Two` is counter-clockwise from the white / yellow face.
+    pub fn speffz_letter(&self, face_sticker: CornerOrientation) -> Speffz {
+        use CornerId::*;
+        use Speffz::*;
+        match face_sticker {
+            CornerOrientation::Zero => {
+                match self.id {
+                    WBO => A,
+                    WBR => B,
+                    WGR => C,
+                    WGO => D,
+                    YGO => U,
+                    YGR => V,
+                    YBR => W,
+                    YBO => X,
+                }
+            }
+            CornerOrientation::One => {
+                match self.id {
+                    WBO => E,
+                    WBR => Q,
+                    WGR => M,
+                    WGO => I,
+                    YGO => G,
+                    YGR => K,
+                    YBR => O,
+                    YBO => S,
+                }
+            }
+            CornerOrientation::Two => {
+                match self.id {
+                    WBO => R,
+                    WBR => N,
+                    WGR => J,
+                    WGO => F,
+                    YGO => L,
+                    YGR => P,
+                    YBR => T,
+                    YBO => H,
+                }
+            }
+        }
+    }
 }
 
 impl Corner {
