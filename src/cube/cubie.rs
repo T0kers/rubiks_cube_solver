@@ -242,7 +242,8 @@ impl Corner {
     pub fn speffz_letter(&self, face_sticker: CornerOrientation) -> Speffz {
         use CornerId::*;
         use Speffz::*;
-        match face_sticker {
+        let relative_orientation = face_sticker - self.orientation;
+        match relative_orientation {
             CornerOrientation::Zero => {
                 match self.id {
                     WBO => A,
